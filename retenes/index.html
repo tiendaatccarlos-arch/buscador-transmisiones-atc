@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buscador de retenes por medida</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ===== COLORES (cámbialos por los de ATC) ===== */
+  :root{
+    --principal:#1F3A5F;   /* botones, títulos */
+    --acento:#E4572E;      /* diagrama y medidas que no coinciden */
+    --fondo:#FFFFFF;
+    --suave:#F5F6F8;
+    --linea:#E2E4E8;
+    --texto:#1B1D21;
+    --tenue:#6E727A;
+    --verde:#1F8A4C;
+  }
+  *{box-sizing:border-box;margin:0}
+  body{font-family:"Barlow",Arial,sans-serif;background:var(--fondo);color:var(--texto);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 16px 48px}
+  h1{font-size:28px;font-weight:700;color:var(--principal)}
+  .sub{color:var(--tenue);font-size:15px;margin:4px 0 20px}
+
+  /* ---------- Buscador ---------- */
+  .modo{display:inline-flex;background:var(--suave);border-radius:999px;padding:3px;margin-bottom:16px}
+  .modo button{border:0;background:none;color:var(--tenue);font:600 14px "Barlow",sans-serif;padding:8px 18px;border-radius:999px;cursor:pointer}
+  .modo button.on{background:#fff;color:var(--principal);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+
+  .caja{border:1px solid var(--linea);border-radius:14px;padding:20px;display:grid;grid-template-columns:190px 1fr;gap:24px;align-items:center}
+  .dibujo svg{width:100%;height:auto;display:block}
+  .campos{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .campo label{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;margin-bottom:6px}
+  .campo label small{font-weight:400;color:var(--tenue)}
+  .letra{width:20px;height:20px;border-radius:50%;background:var(--acento);color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
+  .campo input{width:100%;font:600 22px "Barlow",sans-serif;padding:10px 12px;border:1.5px solid var(--linea);border-radius:10px;color:var(--texto);background:#fff}
+  .campo input:focus{outline:0;border-color:var(--principal)}
+  .campo input::placeholder{color:#C3C6CC;font-weight:500}
+  .opciones{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+  .opciones select{font:500 14px "Barlow",sans-serif;padding:9px 10px;border:1.5px solid var(--linea);border-radius:9px;background:#fff;color:var(--texto)}
+  .btn{margin-left:auto;background:var(--principal);color:#fff;border:0;border-radius:10px;font:700 16px "Barlow",sans-serif;padding:11px 34px;cursor:pointer}
+  .btn:hover{filter:brightness(1.12)}
+  .ayuda{font-size:13px;color:var(--tenue);margin-top:10px}
+
+  .numero{border:1px solid var(--linea);border-radius:14px;padding:20px}
+  .numero .fila{display:flex;gap:10px}
+  .numero input{flex:1;font:500 18px "Barlow",sans-serif;padding:11px 14px;border:1.5px solid var(--linea);border-radius:10px}
+  .numero input:focus{outline:0;border-color:var(--principal)}
+  .numero .btn{margin-left:0}
+  .oculto{display:none!important}
+
+  /* ---------- Resultados ---------- */
+  .estado{margin:28px 0 10px;font-size:15px;color:var(--tenue)}
+  .estado b{color:var(--texto)}
+  .nota{background:var(--suave);border-radius:10px;padding:12px 14px;font-size:14.5px;margin-bottom:12px}
+  table{width:100%;border-collapse:collapse}
+  thead th{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--tenue);text-align:left;padding:0 10px 8px;border-bottom:1.5px solid var(--linea)}
+  thead th.n{text-align:center}
+  tbody td{padding:14px 10px;border-bottom:1px solid var(--linea);vertical-align:middle;font-size:14.5px}
+  tbody tr:hover{background:#FAFBFC}
+  td.n{text-align:center;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+  td.n.dif{color:var(--acento)}
+  td.n .x{display:block;font-size:11px;font-weight:500;color:var(--acento);margin-top:1px}
+  .clave{font-weight:700;font-size:16px}
+  .marca{font-size:12.5px;color:var(--tenue);font-weight:600;margin-left:6px}
+  .uso{font-size:13px;color:var(--tenue);margin-top:2px}
+  .ok{color:var(--verde);font-weight:600;font-size:13.5px;white-space:nowrap}
+  .casi{color:var(--tenue);font-weight:600;font-size:13.5px;white-space:nowrap}
+  .acc{display:flex;gap:6px;justify-content:flex-end}
+  .acc a{display:inline-flex;align-items:center;justify-content:center;height:38px;border-radius:9px;font:600 14px "Barlow",sans-serif;text-decoration:none;white-space:nowrap}
+  .ver{background:var(--principal);color:#fff;padding:0 16px}
+  .wa{width:38px;border:1.5px solid var(--linea);color:#1FAF54}
+  .wa svg{width:19px;height:19px}
+  .vacio{background:var(--suave);border-radius:12px;padding:28px;text-align:center;color:var(--tenue);font-size:15px}
+  .vacio a{display:inline-block;margin-top:12px;color:#fff;background:#1FAF54;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:600}
+  .aviso{margin-top:26px;font-size:12.5px;color:var(--tenue);line-height:1.55}
+
+  /* ---------- Celular ---------- */
+  @media (max-width:720px){
+    h1{font-size:24px}
+    .caja{grid-template-columns:1fr;gap:14px}
+    .dibujo{max-width:210px;margin:0 auto}
+    .campos{grid-template-columns:repeat(3,1fr);gap:8px}
+    .campo label{font-size:13px;gap:5px}
+    .campo label small{display:none}
+    .campo input{font-size:20px;padding:9px 10px}
+    .opciones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .opciones #tol,.opciones .btn{grid-column:1/-1}
+    .opciones select{width:100%;min-width:0}
+    .btn{width:100%;margin-left:0;padding:13px}
+    .numero .fila{flex-direction:column}
+    thead{display:none}
+    table,tbody,tr,td{display:block;width:100%}
+    tbody tr{border:1px solid var(--linea);border-radius:12px;padding:12px 14px;margin-bottom:10px;display:grid;
+      grid-template-columns:repeat(3,1fr);gap:8px}
+    tbody td{border:0;padding:0}
+    td.info{grid-column:1/-1}
+    td.n{background:var(--suave);border-radius:8px;padding:6px 4px;font-size:18px}
+    td.n::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--tenue)}
+    td.coin{grid-column:1/-1}
+    td.acc-td{grid-column:1/-1}
+    .acc .ver{flex:1}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Buscador de retenes</h1>
+  <p class="sub">Escribe las medidas de tu retén y te mostramos los que coinciden.</p>
+
+  <div class="modo">
+    <button class="on" data-modo="medida">Por medida</button>
+    <button data-modo="numero">Por número de parte</button>
+  </div>
+
+  <form id="fMedida">
+    <div class="caja">
+      <div class="dibujo" aria-hidden="true">
+        <svg viewBox="0 0 200 150" fill="none">
+          <circle cx="62" cy="80" r="50" fill="#EEF0F3" stroke="#9AA0A8" stroke-width="2"/>
+          <circle cx="62" cy="80" r="30" fill="#fff" stroke="#9AA0A8" stroke-width="2"/>
+          <line x1="12" y1="20" x2="112" y2="20" stroke="#E4572E" stroke-width="2"/>
+          <line x1="12" y1="15" x2="12" y2="80" stroke="#E4572E" stroke-dasharray="3 3"/>
+          <line x1="112" y1="15" x2="112" y2="80" stroke="#E4572E" stroke-dasharray="3 3"/>
+          <circle cx="62" cy="20" r="9" fill="#E4572E"/><text x="62" y="24" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="Arial">A</text>
+          <line x1="32" y1="80" x2="92" y2="80" stroke="#E4572E" stroke-width="2"/>
+          <circle cx="62" cy="80" r="9" fill="#E4572E"/><text x="62" y="84" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="Arial">B</text>
+          <rect x="150" y="30" width="22" height="100" rx="3" fill="#EEF0F3" stroke="#9AA0A8" stroke-width="2"/>
+          <line x1="150" y1="140" x2="172" y2="140" stroke="#E4572E" stroke-width="2"/>
+          <circle cx="161" cy="140" r="9" fill="#E4572E"/><text x="161" y="144" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="Arial">C</text>
+          <text x="161" y="22" text-anchor="middle" fill="#9AA0A8" font-size="10" font-family="Arial">de lado</text>
+        </svg>
+      </div>
+      <div>
+        <div class="campos">
+          <div class="campo"><label for="m1"><span class="letra">A</span>Exterior <small>mm</small></label><input id="m1" inputmode="decimal" placeholder="45" autocomplete="off"></div>
+          <div class="campo"><label for="m2"><span class="letra">B</span>Interior <small>mm</small></label><input id="m2" inputmode="decimal" placeholder="30" autocomplete="off"></div>
+          <div class="campo"><label for="m3"><span class="letra">C</span>Grosor <small>opcional</small></label><input id="m3" inputmode="decimal" placeholder="10" autocomplete="off"></div>
+        </div>
+        <div class="opciones">
+          <select id="tol" aria-label="Margen">
+            <option value="1">Margen ±1 mm</option><option value="2" selected>Margen ±2 mm</option><option value="3">Margen ±3 mm</option>
+          </select>
+          <select id="tipo"><option value="">Todos los tipos</option></select>
+          <select id="marca"><option value="">Todas las marcas</option></select>
+          <button class="btn" type="submit">Buscar</button>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <form id="fNumero" class="oculto">
+    <div class="numero">
+      <div class="fila">
+        <input id="q" placeholder="Ej. 90311-38140, 11526FG o A340E" autocomplete="off">
+        <button class="btn" type="submit">Buscar</button>
+      </div>
+      <p class="ayuda">Puedes buscar por clave ATC, número original, NOK o transmisión.</p>
+    </div>
+  </form>
+
+  <div id="estado" class="estado"></div>
+  <div id="res"></div>
+
+  <p class="aviso">Las medidas son de referencia y pueden variar según el fabricante y la forma de medir. Si puedes, mide la flecha y el alojamiento en lugar del retén usado. Confirma con un asesor antes de comprar.</p>
+</div>
+
+<script>
+/* ===== AJUSTES ===== */
+const WHATSAPP = "526737387331";   // 52 + 10 dígitos
+const URL_PRODUCTO = c => "https://transatc.com/search?q=" + encodeURIComponent(c);
+const DATOS = "retenes.json", DATOS_SOG = "sog.json", MAX = 40;
+
+const ICON_WA = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1.1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.2-.3-.2-.5-.3Z"/></svg>';
+
+let RET = [], SOG = {};
+const $ = id => document.getElementById(id);
+const f = n => (n == null ? "–" : String(+(+n).toFixed(2)));
+const norm = s => (s || "").toUpperCase().replace(/[\s\-\.\/]/g, "");
+const toNum = v => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? null : n; };
+const cap = s => (s || "").toLowerCase().replace(/(^|\s|\()(\S)/g, (m, a, b) => a + b.toUpperCase());
+const wa = m => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(m)}`;
+
+const cargaSOG = fetch(DATOS_SOG).then(r => r.json()).then(d => SOG = d).catch(() => {});
+fetch(DATOS).then(r => r.json()).then(d => {
+  RET = d;
+  llenar("tipo", [...new Set(d.map(x => (x.t || "").split(" ")[0]).filter(Boolean))].sort(), cap);
+  llenar("marca", [...new Set(d.map(x => x.m).filter(Boolean))].sort());
+  cargaSOG.then(leerURL);
+}).catch(() => $("res").innerHTML = '<div class="vacio">No se pudo cargar el catálogo.</div>');
+
+function llenar(id, vals, fx){ const s=$(id); vals.forEach(v=>{ const o=document.createElement("option"); o.value=v; o.textContent=fx?fx(v):v; s.appendChild(o); }); }
+
+/* Modo */
+document.querySelectorAll(".modo button").forEach(b => b.onclick = () => modo(b.dataset.modo));
+function modo(m){
+  document.querySelectorAll(".modo button").forEach(x => x.classList.toggle("on", x.dataset.modo === m));
+  $("fMedida").classList.toggle("oculto", m !== "medida");
+  $("fNumero").classList.toggle("oculto", m !== "numero");
+}
+["tol","tipo","marca"].forEach(id => $(id).onchange = () => { if ($("m1").value && $("m2").value) buscarMedida(); });
+
+/* Pegar "45x30x10" en el primer campo */
+$("m1").addEventListener("input", e => {
+  const p = e.target.value.split(/\s*[x×*X\s]\s*/).filter(Boolean);
+  if (p.length >= 2) { $("m1").value = p[0]; $("m2").value = p[1]; if (p[2]) $("m3").value = p[2]; $("m2").focus(); }
+});
+
+/* ===== Por medida ===== */
+$("fMedida").onsubmit = e => { e.preventDefault(); buscarMedida(); };
+function buscarMedida(nota){
+  const a = toNum($("m1").value), b = toNum($("m2").value), w = toNum($("m3").value);
+  const TOL = +$("tol").value, tipo = $("tipo").value, marca = $("marca").value;
+  if (a == null || b == null) return pintar([], "Escribe al menos el exterior (A) y el interior (B).");
+  const ext = Math.max(a, b), int = Math.min(a, b);   // da igual en qué orden las pongan
+  const out = [];
+  for (const r of RET) {
+    if (r.x == null || r.i == null) continue;
+    if (tipo && !(r.t || "").startsWith(tipo)) continue;
+    if (marca && r.m !== marca) continue;
+    let dx = Math.abs(ext - r.x), ceja = false;
+    if (r.xc != null && Math.abs(ext - r.xc) < dx) { dx = Math.abs(ext - r.xc); ceja = true; }
+    const di = Math.abs(int - r.i);
+    let dg = 0, polv = false, sinG = false;
+    if (w != null) {
+      if (r.g == null && r.gp == null) sinG = true;
+      else {
+        dg = r.g != null ? Math.abs(w - r.g) : Infinity;
+        if (r.gp != null && Math.abs(w - r.gp) < dg) { dg = Math.abs(w - r.gp); polv = true; }
+      }
+    }
+    if (dx > TOL || di > TOL || dg > TOL) continue;
+    out.push({ r, medida: true, peor: Math.max(dx, di, dg), suma: dx + di + dg * .5 + (sinG ? .5 : 0),
+               dx: ceja ? 0 : r.x - ext, di: r.i - int, dg: (w == null || polv || sinG) ? 0 : (r.g ?? 0) - w, ceja, polv });
+  }
+  out.sort((p, q) => p.peor - q.peor || p.suma - q.suma);
+  pintar(out, null, `${f(ext)} × ${f(int)}${w != null ? " × " + f(w) : ""} mm`, nota, TOL);
+  url({ m: [ext, int, w].filter(v => v != null).join("x"), tol: TOL });
+}
+
+/* ===== Por número ===== */
+$("fNumero").onsubmit = e => { e.preventDefault(); buscarNumero(); };
+function buscarNumero(){
+  const raw = $("q").value.trim(), q = norm(raw);
+  if (q.length < 3) return pintar([], "Escribe al menos 3 caracteres.");
+  const out = RET.filter(r => norm([r.c, r.k, r.tr, r.d].join(" ")).includes(q))
+                 .sort((a, b) => (norm(b.c) === q) - (norm(a.c) === q))
+                 .map(r => ({ r }));
+  if (!out.length && SOG[q]) {
+    const s = SOG[q];
+    modo("medida"); $("m1").value = s.x; $("m2").value = s.i; $("m3").value = s.g; $("tol").value = "1";
+    return buscarMedida(`El número <b>${s.n}</b> mide <b>${f(s.x)} × ${f(s.i)} × ${f(s.g)} mm</b>. Estos son los retenes que tenemos con esa medida:`);
+  }
+  pintar(out, null, `“${raw}”`);
+  url({ q: raw });
+}
+
+/* ===== Pintar resultados ===== */
+function celda(val, d, letra){
+  if (val == null) return `<td class="n" data-l="${letra}">–</td>`;
+  const dif = Math.abs(d || 0) > .3;
+  return `<td class="n${dif ? " dif" : ""}" data-l="${letra}">${f(val)}${dif ? `<span class="x">${d > 0 ? "+" : "−"}${f(Math.abs(d))} mm</span>` : ""}</td>`;
+}
+function coincidencia(o){
+  if (!o.medida) return "";
+  if (o.peor <= .3) return '<span class="ok">✓ Medida exacta</span>';
+  return `<span class="casi">Varía ${f(Math.ceil(o.peor * 2) / 2)} mm</span>`;
+}
+function pintar(lista, error, busq, nota, tol){
+  const E = $("estado"), R = $("res");
+  if (error) { E.innerHTML = ""; R.innerHTML = `<div class="vacio">${error}</div>`; return; }
+  if (!lista.length) {
+    E.innerHTML = "";
+    R.innerHTML = `<div class="vacio">No encontramos retenes para <b>${busq}</b>${tol ? ` con margen de ±${tol} mm` : ""}.<br>
+      <a target="_blank" rel="noopener" href="${wa(`Hola, busco un retén de ${busq} y no lo encontré en la página.`)}">Preguntar por WhatsApp</a></div>`;
+    return;
+  }
+  E.innerHTML = `<b>${lista.length}</b> resultado${lista.length > 1 ? "s" : ""} para <b>${busq}</b>` +
+                (lista.length > MAX ? ` · mostrando los ${MAX} más parecidos` : "");
+  const filas = lista.slice(0, MAX).map(o => {
+    const r = o.r;
+    const tipo = cap((r.t || "").replace(/\s*\d+(\.\d+)?\s*x[\d.x\s]*(mm)?/gi, "").trim());
+    const uso = [tipo, cap(r.l), r.tr && r.tr.split(",").slice(0, 3).join(", ")].filter(Boolean).join(" · ");
+    const msg = `Hola, ¿me confirman si el retén ${r.c} es el que busco${o.medida ? ` (${busq})` : ""}?`;
+    const nota2 = o.polv ? "Coincide con el grosor con polvera" : o.ceja ? "Coincide con el exterior con ceja" : "";
+    return `<tr>
+      <td class="info"><span class="clave">${r.c}</span><span class="marca">${r.m || ""}</span>
+        <div class="uso">${uso}${nota2 ? `<br>${nota2}` : ""}</div></td>
+      ${celda(r.x, o.dx, "Exterior")}${celda(r.i, o.di, "Interior")}${celda(r.g, o.dg, "Grosor")}
+      <td class="coin">${coincidencia(o)}</td>
+      <td class="acc-td"><div class="acc"><a class="ver" href="${URL_PRODUCTO(r.c)}" target="_top">Ver producto</a>
+        <a class="wa" href="${wa(msg)}" target="_blank" rel="noopener" title="Preguntar por WhatsApp">${ICON_WA}</a></div></td>
+    </tr>`;
+  }).join("");
+  R.innerHTML = (nota ? `<div class="nota">${nota}</div>` : "") +
+    `<table><thead><tr><th>Retén</th><th class="n">Exterior</th><th class="n">Interior</th><th class="n">Grosor</th><th></th><th></th></tr></thead><tbody>${filas}</tbody></table>`;
+}
+
+/* ===== Links: ?m=45x30x10&tol=2  ·  ?q=90311-38140 ===== */
+function url(p){ try{ history.replaceState(null, "", "?" + new URLSearchParams(p)); }catch(e){} }
+function leerURL(){
+  const p = new URLSearchParams(location.search);
+  if (p.get("q")) { modo("numero"); $("q").value = p.get("q"); buscarNumero(); }
+  else if (p.get("m")) {
+    const v = p.get("m").split("x"); $("m1").value = v[0] || ""; $("m2").value = v[1] || ""; $("m3").value = v[2] || "";
+    if (p.get("tol")) $("tol").value = p.get("tol");
+    buscarMedida();
+  }
+}
+</script>
+</body>
+</html>
